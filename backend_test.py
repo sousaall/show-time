@@ -265,7 +265,35 @@ class ShowTimeAPITester:
             self.log_test("Finalizar apresentação", False, f"Failed to end: {response}")
             return False
 
-    def test_pix_simulation(self):
+    def test_13_auth_me(self):
+        """Test 13: Check authentication endpoint /api/auth/me"""
+        success, response = self.make_request('GET', 'auth/me')
+        
+        if success and response.get('role') == 'admin':
+            self.log_test("Auth me (musician)", True, f"Authenticated as: {response.get('username')}")
+            return True
+        else:
+            self.log_test("Auth me (musician)", False, f"Auth check failed: {response}")
+            return False
+
+    def test_14_client_session_endpoint(self):
+        """Test 14: Test client session endpoint (will fail without valid session_id)"""
+        # This endpoint requires a valid Google OAuth session_id
+        session_data = {"session_id": "test_invalid_session"}
+        
+        success, response = self.make_request(
+            'POST',
+            'auth/client/session',
+            session_data,
+            expected_status=401  # Expected to fail with invalid session
+        )
+        
+        if success:  # 401 is expected
+            self.log_test("Client session (invalid)", True, "Correctly rejected invalid session")
+            return True
+        else:
+            self.log_test("Client session (invalid)", False, f"Unexpected response: {response}")
+            return False
         """Test PIX payment simulation"""
         # Create a request with tip first
         if not self.song_id:
