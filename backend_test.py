@@ -361,7 +361,7 @@ class ShowTimeAPITester:
         self.test_12_end_presentation()
         
         # PIX payment test
-        self.test_pix_simulation()
+        self.test_15_pix_simulation()
         
         # Additional auth tests
         self.test_13_auth_me()
