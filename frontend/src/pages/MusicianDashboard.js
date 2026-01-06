@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Play, Pause, Square, Clock, Music, ListMusic, 
-  Check, X, MessageSquare, DollarSign, LogOut, Settings
+  Check, X, MessageSquare, DollarSign, LogOut, Settings, User
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
@@ -335,6 +335,12 @@ export default function MusicianDashboard() {
                               </div>
                               <h4 className="font-semibold text-white truncate">{request.song_title}</h4>
                               <p className="text-sm text-zinc-400 truncate">{request.song_artist}</p>
+                              
+                              {/* Client info */}
+                              <div className="flex items-center gap-2 mt-2 text-xs text-zinc-500">
+                                <User className="w-3 h-3" />
+                                <span>{request.user_name || "Cliente"}</span>
+                              </div>
                               
                               {request.message && (
                                 <div className="mt-2 p-2 bg-zinc-800/50 rounded-lg">
