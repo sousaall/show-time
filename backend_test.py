@@ -358,6 +358,10 @@ class ShowTimeAPITester:
         # PIX payment test
         self.test_pix_simulation()
         
+        # Additional auth tests
+        self.test_13_auth_me()
+        self.test_14_client_session_endpoint()
+        
         # Print summary
         print("\n" + "=" * 50)
         print(f"📊 Test Summary: {self.tests_passed}/{self.tests_run} tests passed")
