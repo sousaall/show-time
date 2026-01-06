@@ -36,9 +36,9 @@ sdk = mercadopago.SDK(MP_ACCESS_TOKEN) if MP_ACCESS_TOKEN else None
 JWT_SECRET = os.environ.get('JWT_SECRET', 'showtime-secret-key-2024')
 JWT_ALGORITHM = "HS256"
 
-# Admin credentials (fixed)
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "showtime2024"
+# Admin credentials from environment
+ADMIN_USERNAME = os.environ.get('ADMIN_USERNAME', 'admin')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'showtime2024')
 
 app = FastAPI(title="Show Time API")
 api_router = APIRouter(prefix="/api")
