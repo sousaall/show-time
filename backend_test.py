@@ -123,6 +123,9 @@ class ShowTimeAPITester:
 
     def test_4_start_presentation(self):
         """Test 4: Iniciar apresentação via API POST /api/presentation/start"""
+        # First try to end any existing presentation
+        self.make_request('POST', 'presentation/end')
+        
         success, response = self.make_request(
             'POST',
             'presentation/start',
