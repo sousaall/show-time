@@ -297,6 +297,8 @@ class ShowTimeAPITester:
         else:
             self.log_test("Client session (invalid)", False, f"Unexpected response: {response}")
             return False
+
+    def test_15_pix_simulation(self):
         """Test PIX payment simulation"""
         # Create a request with tip first
         if not self.song_id:
