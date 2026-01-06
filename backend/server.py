@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request, BackgroundTasks
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request, Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -15,6 +15,7 @@ import mercadopago
 import qrcode
 from io import BytesIO
 import base64
+import httpx
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -31,7 +32,7 @@ PIX_KEY = os.environ.get('PIX_KEY', 'kmlsousal@gmail.com')
 
 sdk = mercadopago.SDK(MP_ACCESS_TOKEN) if MP_ACCESS_TOKEN else None
 
-# JWT Config
+# JWT Config for Musician (Admin)
 JWT_SECRET = os.environ.get('JWT_SECRET', 'showtime-secret-key-2024')
 JWT_ALGORITHM = "HS256"
 
@@ -41,7 +42,7 @@ ADMIN_PASSWORD = "showtime2024"
 
 app = FastAPI(title="Show Time API")
 api_router = APIRouter(prefix="/api")
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -60,7 +61,7 @@ class TokenResponse(BaseModel):
 class SongBase(BaseModel):
     title: str
     artist: str
-    category: str  # nacional, internacional, melhor_versao
+    category: str
 
 class SongCreate(SongBase):
     pass
@@ -73,15 +74,14 @@ class Song(SongBase):
 
 class PresentationStatus(BaseModel):
     id: str
-    status: str  # idle, active, paused
+    status: str
     started_at: Optional[datetime] = None
     paused_at: Optional[datetime] = None
-    total_pause_time: int = 0  # seconds
+    total_pause_time: int = 0
     ended_at: Optional[datetime] = None
 
 class RequestCreate(BaseModel):
     song_id: str
-    client_id: str
     tip_amount: float = 0
     message: Optional[str] = None
 
@@ -90,32 +90,38 @@ class SongRequest(BaseModel):
     song_id: str
     song_title: str
     song_artist: str
-    client_id: str
+    user_id: str
+    user_name: str
+    user_picture: Optional[str] = None
     tip_amount: float = 0
     message: Optional[str] = None
-    status: str = "pending"  # pending, accepted, rejected, paid
+    status: str = "pending"
     payment_id: Optional[str] = None
     pix_qr_code: Optional[str] = None
     pix_copy_paste: Optional[str] = None
-    priority: int = 0  # 0 = no tip, 1 = with tip, 2 = tip + message
+    priority: int = 0
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     presentation_id: Optional[str] = None
 
-class PaymentCreate(BaseModel):
-    request_id: str
-    amount: float
-    description: str
+class User(BaseModel):
+    user_id: str
+    email: str
+    name: str
+    picture: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class ClientCycleInfo(BaseModel):
-    client_id: str
-    requests_in_cycle: int = 0
-    cycle_start: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+class SessionData(BaseModel):
+    session_id: str
 
-# ================== AUTH ==================
+# ================== AUTH - MUSICIAN (JWT) ==================
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def get_musician_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     try:
         payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if payload.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Not authorized")
         return payload
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
@@ -123,7 +129,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         raise HTTPException(status_code=401, detail="Invalid token")
 
 @api_router.post("/auth/login", response_model=TokenResponse)
-async def login(request: LoginRequest):
+async def musician_login(request: LoginRequest):
     if request.username != ADMIN_USERNAME or request.password != ADMIN_PASSWORD:
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
@@ -136,13 +142,146 @@ async def login(request: LoginRequest):
     return TokenResponse(access_token=token)
 
 @api_router.get("/auth/me")
-async def get_me(user = Depends(get_current_user)):
-    return {"username": user["sub"], "role": user["role"]}
+async def get_me(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
+    # Check for client session cookie first
+    session_token = request.cookies.get("session_token")
+    
+    if session_token:
+        session = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+        if session:
+            expires_at = session.get("expires_at")
+            if isinstance(expires_at, str):
+                expires_at = datetime.fromisoformat(expires_at)
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            
+            if expires_at > datetime.now(timezone.utc):
+                user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
+                if user:
+                    if isinstance(user.get('created_at'), str):
+                        user['created_at'] = datetime.fromisoformat(user['created_at'])
+                    return user
+    
+    # Check for musician JWT token
+    if credentials:
+        try:
+            payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            return {"username": payload["sub"], "role": payload["role"]}
+        except:
+            pass
+    
+    raise HTTPException(status_code=401, detail="Not authenticated")
+
+# ================== AUTH - CLIENT (Google OAuth) ==================
+
+@api_router.post("/auth/client/session")
+async def process_client_session(data: SessionData, response: Response):
+    """Process session_id from Google OAuth and create session"""
+    try:
+        async with httpx.AsyncClient() as http_client:
+            res = await http_client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": data.session_id}
+            )
+            
+            if res.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            user_data = res.json()
+            
+            user_id = f"user_{uuid.uuid4().hex[:12]}"
+            
+            existing_user = await db.users.find_one({"email": user_data["email"]}, {"_id": 0})
+            
+            if existing_user:
+                user_id = existing_user["user_id"]
+                await db.users.update_one(
+                    {"email": user_data["email"]},
+                    {"$set": {
+                        "name": user_data["name"],
+                        "picture": user_data.get("picture")
+                    }}
+                )
+            else:
+                await db.users.insert_one({
+                    "user_id": user_id,
+                    "email": user_data["email"],
+                    "name": user_data["name"],
+                    "picture": user_data.get("picture"),
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                })
+            
+            session_token = user_data.get("session_token", str(uuid.uuid4()))
+            expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+            
+            await db.user_sessions.delete_many({"user_id": user_id})
+            await db.user_sessions.insert_one({
+                "user_id": user_id,
+                "session_token": session_token,
+                "expires_at": expires_at.isoformat(),
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+            
+            response.set_cookie(
+                key="session_token",
+                value=session_token,
+                httponly=True,
+                secure=True,
+                samesite="none",
+                path="/",
+                max_age=7 * 24 * 60 * 60
+            )
+            
+            user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+            if isinstance(user.get('created_at'), str):
+                user['created_at'] = datetime.fromisoformat(user['created_at'])
+            
+            return user
+            
+    except httpx.RequestError as e:
+        logger.error(f"Session processing error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to process session")
+
+@api_router.post("/auth/client/logout")
+async def client_logout(request: Request, response: Response):
+    """Logout client and clear session"""
+    session_token = request.cookies.get("session_token")
+    
+    if session_token:
+        await db.user_sessions.delete_one({"session_token": session_token})
+    
+    response.delete_cookie(key="session_token", path="/", secure=True, samesite="none")
+    
+    return {"message": "Logged out successfully"}
+
+async def get_current_client(request: Request) -> Optional[dict]:
+    """Get current client from session cookie"""
+    session_token = request.cookies.get("session_token")
+    
+    if not session_token:
+        return None
+    
+    session = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+    
+    if not session:
+        return None
+    
+    expires_at = session.get("expires_at")
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    
+    if expires_at < datetime.now(timezone.utc):
+        return None
+    
+    user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
+    return user
 
 # ================== SONGS ==================
 
 @api_router.post("/songs", response_model=Song)
-async def create_song(song: SongCreate, user = Depends(get_current_user)):
+async def create_song(song: SongCreate, user = Depends(get_musician_user)):
     song_obj = Song(**song.model_dump())
     doc = song_obj.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
@@ -171,7 +310,7 @@ async def get_song(song_id: str):
     return song
 
 @api_router.put("/songs/{song_id}", response_model=Song)
-async def update_song(song_id: str, song: SongCreate, user = Depends(get_current_user)):
+async def update_song(song_id: str, song: SongCreate, user = Depends(get_musician_user)):
     existing = await db.songs.find_one({"id": song_id})
     if not existing:
         raise HTTPException(status_code=404, detail="Song not found")
@@ -183,7 +322,7 @@ async def update_song(song_id: str, song: SongCreate, user = Depends(get_current
     return updated
 
 @api_router.delete("/songs/{song_id}")
-async def delete_song(song_id: str, user = Depends(get_current_user)):
+async def delete_song(song_id: str, user = Depends(get_musician_user)):
     result = await db.songs.delete_one({"id": song_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Song not found")
@@ -207,7 +346,7 @@ async def get_current_presentation():
     return presentation
 
 @api_router.post("/presentation/start")
-async def start_presentation(user = Depends(get_current_user)):
+async def start_presentation(user = Depends(get_musician_user)):
     existing = await db.presentations.find_one({"status": {"$in": ["active", "paused"]}})
     if existing:
         raise HTTPException(status_code=400, detail="A presentation is already active")
@@ -229,7 +368,7 @@ async def start_presentation(user = Depends(get_current_user)):
     return {"message": "Presentation started", "presentation_id": presentation_id}
 
 @api_router.post("/presentation/pause")
-async def pause_presentation(user = Depends(get_current_user)):
+async def pause_presentation(user = Depends(get_musician_user)):
     presentation = await db.presentations.find_one({"status": "active"})
     if not presentation:
         raise HTTPException(status_code=400, detail="No active presentation")
@@ -241,13 +380,13 @@ async def pause_presentation(user = Depends(get_current_user)):
     return {"message": "Presentation paused"}
 
 @api_router.post("/presentation/resume")
-async def resume_presentation(user = Depends(get_current_user)):
+async def resume_presentation(user = Depends(get_musician_user)):
     presentation = await db.presentations.find_one({"status": "paused"})
     if not presentation:
         raise HTTPException(status_code=400, detail="No paused presentation")
     
     paused_at = datetime.fromisoformat(presentation["paused_at"]) if presentation.get("paused_at") else datetime.now(timezone.utc)
-    pause_duration = (datetime.now(timezone.utc) - paused_at).total_seconds()
+    pause_duration = (datetime.now(timezone.utc) - paused_at.replace(tzinfo=timezone.utc)).total_seconds()
     
     await db.presentations.update_one(
         {"id": presentation["id"]},
@@ -259,7 +398,7 @@ async def resume_presentation(user = Depends(get_current_user)):
     return {"message": "Presentation resumed"}
 
 @api_router.post("/presentation/end")
-async def end_presentation(user = Depends(get_current_user)):
+async def end_presentation(user = Depends(get_musician_user)):
     presentation = await db.presentations.find_one({"status": {"$in": ["active", "paused"]}})
     if not presentation:
         raise HTTPException(status_code=400, detail="No active presentation")
@@ -273,7 +412,7 @@ async def end_presentation(user = Depends(get_current_user)):
 # ================== REQUESTS ==================
 
 @api_router.get("/requests", response_model=List[SongRequest])
-async def get_requests(status: Optional[str] = None, user = Depends(get_current_user)):
+async def get_requests(status: Optional[str] = None, user = Depends(get_musician_user)):
     query = {}
     if status:
         query["status"] = status
@@ -294,32 +433,43 @@ async def get_requests(status: Optional[str] = None, user = Depends(get_current_
     return requests
 
 @api_router.post("/requests")
-async def create_request(request_data: RequestCreate):
+async def create_request(request_data: RequestCreate, request: Request):
     presentation = await db.presentations.find_one({"status": {"$in": ["active", "paused"]}})
     if not presentation:
         raise HTTPException(status_code=400, detail="No active presentation")
+    
+    # Get current client
+    client = await get_current_client(request)
+    if not client:
+        raise HTTPException(status_code=401, detail="Please login to make requests")
+    
+    user_id = client["user_id"]
+    user_name = client["name"]
+    user_picture = client.get("picture")
     
     song = await db.songs.find_one({"id": request_data.song_id}, {"_id": 0})
     if not song:
         raise HTTPException(status_code=404, detail="Song not found")
     
     # Check client cycle (20 minutes, max 2 requests)
-    cycle = await db.client_cycles.find_one({"client_id": request_data.client_id})
+    cycle = await db.client_cycles.find_one({"user_id": user_id})
     now = datetime.now(timezone.utc)
     
     if cycle:
         cycle_start = datetime.fromisoformat(cycle["cycle_start"]) if isinstance(cycle["cycle_start"], str) else cycle["cycle_start"]
-        if (now - cycle_start).total_seconds() > 1200:  # 20 minutes
+        if cycle_start.tzinfo is None:
+            cycle_start = cycle_start.replace(tzinfo=timezone.utc)
+        if (now - cycle_start).total_seconds() > 1200:
             await db.client_cycles.update_one(
-                {"client_id": request_data.client_id},
+                {"user_id": user_id},
                 {"$set": {"requests_in_cycle": 0, "cycle_start": now.isoformat()}}
             )
             cycle["requests_in_cycle"] = 0
         elif cycle["requests_in_cycle"] >= 2 and request_data.tip_amount == 0:
-            raise HTTPException(status_code=400, detail="Request limit reached. Wait for next cycle or send a tip.")
+            raise HTTPException(status_code=400, detail="Limite de pedidos atingido. Aguarde o próximo ciclo ou envie uma gorjeta.")
     else:
         await db.client_cycles.insert_one({
-            "client_id": request_data.client_id,
+            "user_id": user_id,
             "requests_in_cycle": 0,
             "cycle_start": now.isoformat()
         })
@@ -335,7 +485,7 @@ async def create_request(request_data: RequestCreate):
     if (song_request_count >= 2 or song.get("executed_in_current", False)) and request_data.tip_amount < 10:
         raise HTTPException(
             status_code=400,
-            detail="This song has been requested more than 2 times or already played. Send a tip of R$10+ to request."
+            detail="Esta música já foi pedida mais de 2 vezes ou já foi tocada. Envie uma gorjeta de R$10+ para pedir."
         )
     
     # Calculate priority
@@ -354,7 +504,9 @@ async def create_request(request_data: RequestCreate):
         song_id=request_data.song_id,
         song_title=song["title"],
         song_artist=song["artist"],
-        client_id=request_data.client_id,
+        user_id=user_id,
+        user_name=user_name,
+        user_picture=user_picture,
         tip_amount=request_data.tip_amount,
         message=message,
         priority=priority,
@@ -375,7 +527,7 @@ async def create_request(request_data: RequestCreate):
     
     await db.requests.insert_one(doc)
     await db.client_cycles.update_one(
-        {"client_id": request_data.client_id},
+        {"user_id": user_id},
         {"$inc": {"requests_in_cycle": 1}}
     )
     
@@ -383,18 +535,18 @@ async def create_request(request_data: RequestCreate):
     return doc
 
 @api_router.post("/requests/{request_id}/accept")
-async def accept_request(request_id: str, user = Depends(get_current_user)):
-    request = await db.requests.find_one({"id": request_id})
-    if not request:
+async def accept_request(request_id: str, user = Depends(get_musician_user)):
+    req = await db.requests.find_one({"id": request_id})
+    if not req:
         raise HTTPException(status_code=404, detail="Request not found")
     
     await db.requests.update_one({"id": request_id}, {"$set": {"status": "accepted"}})
-    await db.songs.update_one({"id": request["song_id"]}, {"$set": {"executed_in_current": True}})
+    await db.songs.update_one({"id": req["song_id"]}, {"$set": {"executed_in_current": True}})
     
     return {"message": "Request accepted"}
 
 @api_router.post("/requests/{request_id}/reject")
-async def reject_request(request_id: str, user = Depends(get_current_user)):
+async def reject_request(request_id: str, user = Depends(get_musician_user)):
     result = await db.requests.update_one({"id": request_id}, {"$set": {"status": "rejected"}})
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="Request not found")
@@ -405,10 +557,8 @@ async def reject_request(request_id: str, user = Depends(get_current_user)):
 async def generate_pix_payment(amount: float, description: str, request_id: str):
     if not sdk:
         logger.warning("Mercado Pago SDK not configured")
-        # Generate static PIX for testing
         pix_code = f"00020126580014BR.GOV.BCB.PIX0136{PIX_KEY}5204000053039865406{amount:.2f}5802BR5913SHOW TIME6008BRASILIA62070503***6304"
         
-        # Generate QR code
         qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_L, box_size=10, border=4)
         qr.add_data(pix_code)
         qr.make(fit=True)
@@ -519,21 +669,32 @@ async def mercadopago_webhook(request: Request):
 @api_router.post("/payment/{payment_id}/simulate-approval")
 async def simulate_payment_approval(payment_id: str):
     """Simulate payment approval for testing"""
-    request = await db.requests.find_one({"payment_id": payment_id})
-    if not request:
+    req = await db.requests.find_one({"payment_id": payment_id})
+    if not req:
         raise HTTPException(status_code=404, detail="Request not found")
     
     await db.requests.update_one(
         {"payment_id": payment_id},
         {"$set": {"status": "paid"}}
     )
-    return {"message": "Payment simulated as approved", "request_id": request["id"]}
+    return {"message": "Payment simulated as approved", "request_id": req["id"]}
 
 # ================== CLIENT ==================
 
-@api_router.get("/client/cycle/{client_id}")
-async def get_client_cycle(client_id: str):
-    cycle = await db.client_cycles.find_one({"client_id": client_id}, {"_id": 0})
+@api_router.get("/client/cycle")
+async def get_client_cycle(request: Request):
+    client = await get_current_client(request)
+    if not client:
+        return {
+            "requests_in_cycle": 0,
+            "cycle_start": datetime.now(timezone.utc).isoformat(),
+            "time_remaining": 1200,
+            "can_request": False,
+            "logged_in": False
+        }
+    
+    user_id = client["user_id"]
+    cycle = await db.client_cycles.find_one({"user_id": user_id}, {"_id": 0})
     now = datetime.now(timezone.utc)
     
     if not cycle:
@@ -541,10 +702,13 @@ async def get_client_cycle(client_id: str):
             "requests_in_cycle": 0,
             "cycle_start": now.isoformat(),
             "time_remaining": 1200,
-            "can_request": True
+            "can_request": True,
+            "logged_in": True
         }
     
     cycle_start = datetime.fromisoformat(cycle["cycle_start"]) if isinstance(cycle["cycle_start"], str) else cycle["cycle_start"]
+    if cycle_start.tzinfo is None:
+        cycle_start = cycle_start.replace(tzinfo=timezone.utc)
     elapsed = (now - cycle_start).total_seconds()
     
     if elapsed > 1200:
@@ -552,14 +716,16 @@ async def get_client_cycle(client_id: str):
             "requests_in_cycle": 0,
             "cycle_start": now.isoformat(),
             "time_remaining": 1200,
-            "can_request": True
+            "can_request": True,
+            "logged_in": True
         }
     
     return {
         "requests_in_cycle": cycle["requests_in_cycle"],
         "cycle_start": cycle["cycle_start"],
         "time_remaining": max(0, 1200 - elapsed),
-        "can_request": cycle["requests_in_cycle"] < 2
+        "can_request": cycle["requests_in_cycle"] < 2,
+        "logged_in": True
     }
 
 @api_router.get("/")

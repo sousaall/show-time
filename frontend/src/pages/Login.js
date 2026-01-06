@@ -13,7 +13,7 @@ export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { musicianLogin } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -21,7 +21,7 @@ export default function Login() {
     setLoading(true);
     
     try {
-      await login(username, password);
+      await musicianLogin(username, password);
       toast.success("Login realizado com sucesso!");
       navigate("/dashboard");
     } catch (error) {
@@ -32,7 +32,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 stage-pattern">
+    <div className="min-h-screen flex items-center justify-center p-4 stage-pattern safe-area-inset">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <Logo className="mx-auto mb-6" />
@@ -58,7 +58,7 @@ export default function Login() {
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="pl-10 bg-zinc-950 border-zinc-800 focus:border-blue-500 focus:ring-blue-500/20"
+                    className="pl-10 bg-zinc-950 border-zinc-800 focus:border-blue-500 focus:ring-blue-500/20 h-12 text-base"
                     placeholder="Digite seu usuário"
                     required
                   />
@@ -75,7 +75,7 @@ export default function Login() {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 bg-zinc-950 border-zinc-800 focus:border-blue-500 focus:ring-blue-500/20"
+                    className="pl-10 bg-zinc-950 border-zinc-800 focus:border-blue-500 focus:ring-blue-500/20 h-12 text-base"
                     placeholder="Digite sua senha"
                     required
                   />
@@ -86,7 +86,7 @@ export default function Login() {
                 type="submit"
                 data-testid="login-submit"
                 disabled={loading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white neon-blue btn-press"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white neon-blue btn-press h-12 text-base"
               >
                 {loading ? "Entrando..." : "Entrar"}
               </Button>
