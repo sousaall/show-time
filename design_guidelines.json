@@ -1,0 +1,147 @@
+{
+  "identity": {
+    "name": "Show Time",
+    "persona": "E1 - The Anti-AI Designer",
+    "mission": "Create a premium, stage-ready musical menu and dashboard that feels like a live performance control center.",
+    "tone": "Premium, Elegant, Professional, 'Stage Mode', Nightlife, Sophisticated",
+    "audience": "Musicians (Admin) and Audience Members (Client)"
+  },
+  "design_system": {
+    "theme": "dark",
+    "colors": {
+      "background": {
+        "default": "#09090B",
+        "surface": "#18181B",
+        "overlay": "rgba(9, 9, 11, 0.8)"
+      },
+      "primary": {
+        "default": "#3B82F6",
+        "foreground": "#FFFFFF",
+        "glow": "0 0 20px rgba(59, 130, 246, 0.5)"
+      },
+      "secondary": {
+        "default": "#A855F7",
+        "foreground": "#FFFFFF",
+        "glow": "0 0 20px rgba(168, 85, 247, 0.5)"
+      },
+      "accent": {
+        "gold": "#EAB308",
+        "silver": "#E2E8F0",
+        "lilac": "#D8B4FE"
+      },
+      "status": {
+        "success": "#22C55E",
+        "error": "#EF4444",
+        "warning": "#F59E0B"
+      },
+      "text": {
+        "primary": "#F8FAFC",
+        "secondary": "#94A3B8",
+        "muted": "#64748B"
+      }
+    },
+    "typography": {
+      "headings": {
+        "family": "Outfit, sans-serif",
+        "weights": ["500", "700"],
+        "usage": "Page titles, section headers, modal titles"
+      },
+      "body": {
+        "family": "Inter, sans-serif",
+        "weights": ["400", "500"],
+        "usage": "General text, descriptions, list items"
+      },
+      "mono": {
+        "family": "JetBrains Mono, monospace",
+        "weights": ["400"],
+        "usage": "Timers, PIX codes, financial data"
+      }
+    },
+    "spacing": {
+      "base": "0.25rem",
+      "container_padding": "p-6 md:p-8 lg:p-12",
+      "section_gap": "gap-8 md:gap-12",
+      "item_gap": "gap-4"
+    },
+    "effects": {
+      "glassmorphism": {
+        "background": "bg-black/60",
+        "backdrop_blur": "backdrop-blur-xl",
+        "border": "border-white/10"
+      },
+      "neon_glow": "shadow-[0_0_15px_rgba(var(--primary),0.3)]",
+      "card_hover": "hover:bg-white/5 hover:border-white/20 transition-all duration-300"
+    },
+    "border_radius": {
+      "card": "rounded-xl",
+      "button": "rounded-full",
+      "input": "rounded-lg"
+    }
+  },
+  "layout_strategies": {
+    "musician_dashboard": {
+      "type": "Control Room Grid",
+      "grid": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4",
+      "gap": "gap-4",
+      "rules": [
+        "Dense information density",
+        "Quick action buttons (Start/Stop) must be prominent",
+        "Queue visibility is paramount"
+      ]
+    },
+    "client_app": {
+      "type": "Mobile-First List / Tetris Grid",
+      "grid": "grid-cols-1",
+      "gap": "gap-4",
+      "rules": [
+        "Large touch targets for dark environments",
+        "Bottom sheet for song requests",
+        "Sticky footer for 'Current Song' or 'Tip' CTA"
+      ]
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-blue-600 hover:bg-blue-700 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]",
+      "secondary": "bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700",
+      "success": "bg-green-600 hover:bg-green-700 text-white",
+      "danger": "bg-red-600 hover:bg-red-700 text-white",
+      "gold": "bg-yellow-500 hover:bg-yellow-600 text-black font-bold shadow-[0_0_15px_rgba(234,179,8,0.4)]"
+    },
+    "cards": {
+      "style": "bg-zinc-900/50 border border-white/5 backdrop-blur-sm",
+      "hover": "hover:border-white/10 hover:bg-zinc-900/80"
+    },
+    "inputs": {
+      "style": "bg-zinc-950 border-zinc-800 focus:border-blue-500 focus:ring-blue-500/20"
+    }
+  },
+  "assets": {
+    "images": {
+      "hero_bg": "https://images.unsplash.com/photo-1734055923200-641f2a04b275?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "stage_atmosphere": "https://images.unsplash.com/photo-1639682687092-0264e96cbb71?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "musician_guitar": "https://images.unsplash.com/photo-1585146720919-9d872c3184c2?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "jazz_club": "https://images.unsplash.com/photo-1766360884068-b83757593c2f?crop=entropy&cs=srgb&fm=jpg&q=85"
+    },
+    "icons": {
+      "library": "lucide-react",
+      "usage": "Use thin strokes (1.5px) for elegance. Use fill for active states."
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP: Ensure 'Outfit' and 'JetBrains Mono' fonts are imported in index.css.",
+    "2. TAILWIND: Update tailwind.config.js to include the custom colors (zinc-950 for background, blue-600 for primary, etc.).",
+    "3. COMPONENTS: Customize Shadcn components to remove the default 'border-border' and use 'border-white/10' for a subtler look in dark mode.",
+    "4. LAYOUT: Implement the 'Control Room' grid for the Musician Dashboard. It must feel like a cockpit.",
+    "5. INTERACTION: Add 'framer-motion' for smooth transitions between song requests and queue updates.",
+    "6. CRITICAL: The 'Tip' flow via PIX must be frictionless. Use a large, clear QR code display with a 'Copy Code' button.",
+    "7. LOGO: Create a text-based logo using the 'Outfit' font with a neon glow effect.",
+    "8. FOOTER: Ensure the Instagram link and copyright are present as requested."
+  ],
+  "universal_guidelines": [
+    "Avoid 'AI Slop': No generic gradients, no centered text everywhere.",
+    "Dark Mode Only: The app is for stage use. Do not build a light mode unless explicitly toggled (but default to dark).",
+    "Contrast: Ensure text is legible against the dark background. Use 'text-zinc-400' for secondary text, not 'text-gray-500'.",
+    "Micro-interactions: Buttons should scale down slightly on click. Lists should animate in."
+  ]
+}
