@@ -1,0 +1,86 @@
+{
+  "total_tests": 13,
+  "passed_tests": 13,
+  "failed_tests": 0,
+  "success_rate": 100.0,
+  "test_details": [
+    {
+      "test": "Login do m\u00fasico",
+      "success": true,
+      "details": "Login successful",
+      "response_data": null
+    },
+    {
+      "test": "Criar m\u00fasica",
+      "success": true,
+      "details": "Song created with ID: 4a37772b-2fd3-4368-807d-5c00322adf14",
+      "response_data": null
+    },
+    {
+      "test": "Listar m\u00fasicas",
+      "success": true,
+      "details": "Retrieved 1 songs",
+      "response_data": null
+    },
+    {
+      "test": "Iniciar apresenta\u00e7\u00e3o",
+      "success": true,
+      "details": "Presentation started: 148c01f2-9320-4985-ab52-bcd3c4f3dc7f",
+      "response_data": null
+    },
+    {
+      "test": "Verificar apresenta\u00e7\u00e3o ativa",
+      "success": true,
+      "details": "Active presentation found: 148c01f2-9320-4985-ab52-bcd3c4f3dc7f",
+      "response_data": null
+    },
+    {
+      "test": "Criar pedido",
+      "success": true,
+      "details": "Request created: f3f08d31-5cb8-4e55-9e96-291b215776ad",
+      "response_data": null
+    },
+    {
+      "test": "Listar pedidos",
+      "success": true,
+      "details": "Retrieved 1 requests",
+      "response_data": null
+    },
+    {
+      "test": "Aceitar pedido",
+      "success": true,
+      "details": "Request accepted successfully",
+      "response_data": null
+    },
+    {
+      "test": "Ciclo do cliente",
+      "success": true,
+      "details": "Requests: 1, Can request: True",
+      "response_data": null
+    },
+    {
+      "test": "Pausar apresenta\u00e7\u00e3o",
+      "success": true,
+      "details": "Presentation paused",
+      "response_data": null
+    },
+    {
+      "test": "Retomar apresenta\u00e7\u00e3o",
+      "success": true,
+      "details": "Presentation resumed",
+      "response_data": null
+    },
+    {
+      "test": "Finalizar apresenta\u00e7\u00e3o",
+      "success": true,
+      "details": "Presentation ended",
+      "response_data": null
+    },
+    {
+      "test": "PIX Simulation",
+      "success": true,
+      "details": "Payment 140177748431 simulated successfully",
+      "response_data": null
+    }
+  ]
+}
