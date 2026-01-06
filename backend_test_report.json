@@ -1,8 +1,8 @@
 {
-  "total_tests": 13,
+  "total_tests": 15,
   "passed_tests": 13,
-  "failed_tests": 0,
-  "success_rate": 100.0,
+  "failed_tests": 2,
+  "success_rate": 86.66666666666667,
   "test_details": [
     {
       "test": "Login do m\u00fasico",
@@ -13,49 +13,49 @@
     {
       "test": "Criar m\u00fasica",
       "success": true,
-      "details": "Song created with ID: 4a37772b-2fd3-4368-807d-5c00322adf14",
+      "details": "Song created with ID: 2db465d5-84b1-416d-a7e4-9cc913f0c15e",
       "response_data": null
     },
     {
       "test": "Listar m\u00fasicas",
       "success": true,
-      "details": "Retrieved 1 songs",
+      "details": "Retrieved 11 songs",
       "response_data": null
     },
     {
       "test": "Iniciar apresenta\u00e7\u00e3o",
       "success": true,
-      "details": "Presentation started: 148c01f2-9320-4985-ab52-bcd3c4f3dc7f",
+      "details": "Presentation started: 7c4c6c53-8f6f-461b-83fb-cf80ba7369f0",
       "response_data": null
     },
     {
       "test": "Verificar apresenta\u00e7\u00e3o ativa",
       "success": true,
-      "details": "Active presentation found: 148c01f2-9320-4985-ab52-bcd3c4f3dc7f",
+      "details": "Active presentation found: 7c4c6c53-8f6f-461b-83fb-cf80ba7369f0",
       "response_data": null
     },
     {
-      "test": "Criar pedido",
+      "test": "Criar pedido (sem auth)",
       "success": true,
-      "details": "Request created: f3f08d31-5cb8-4e55-9e96-291b215776ad",
+      "details": "Correctly rejected request without client auth",
       "response_data": null
     },
     {
       "test": "Listar pedidos",
       "success": true,
-      "details": "Retrieved 1 requests",
+      "details": "Retrieved 0 requests",
       "response_data": null
     },
     {
       "test": "Aceitar pedido",
-      "success": true,
-      "details": "Request accepted successfully",
+      "success": false,
+      "details": "No request ID available",
       "response_data": null
     },
     {
       "test": "Ciclo do cliente",
       "success": true,
-      "details": "Requests: 1, Can request: True",
+      "details": "Logged in: False, Requests: 0",
       "response_data": null
     },
     {
@@ -78,8 +78,20 @@
     },
     {
       "test": "PIX Simulation",
+      "success": false,
+      "details": "Failed to create PIX request: {'detail': 'Please login to make requests'}",
+      "response_data": null
+    },
+    {
+      "test": "Auth me (musician)",
       "success": true,
-      "details": "Payment 140177748431 simulated successfully",
+      "details": "Authenticated as: admin",
+      "response_data": null
+    },
+    {
+      "test": "Client session (invalid)",
+      "success": true,
+      "details": "Correctly rejected invalid session",
       "response_data": null
     }
   ]
