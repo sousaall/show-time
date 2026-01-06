@@ -277,7 +277,6 @@ class ShowTimeAPITester:
         
         request_data = {
             "song_id": self.song_id,
-            "client_id": f"{self.client_id}_pix",
             "tip_amount": 15.0,
             "message": "Test PIX payment"
         }
