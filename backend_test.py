@@ -208,11 +208,12 @@ class ShowTimeAPITester:
             return False
 
     def test_9_client_cycle(self):
-        """Test 9: Testar ciclo do cliente via API GET /api/client/cycle/{client_id}"""
-        success, response = self.make_request('GET', f'client/cycle/{self.client_id}')
+        """Test 9: Testar ciclo do cliente via API GET /api/client/cycle"""
+        success, response = self.make_request('GET', 'client/cycle')
         
-        if success and 'requests_in_cycle' in response:
-            cycle_info = f"Requests: {response.get('requests_in_cycle')}, Can request: {response.get('can_request')}"
+        if success and 'logged_in' in response:
+            logged_in = response.get('logged_in', False)
+            cycle_info = f"Logged in: {logged_in}, Requests: {response.get('requests_in_cycle', 0)}"
             self.log_test("Ciclo do cliente", True, cycle_info)
             return True
         else:
