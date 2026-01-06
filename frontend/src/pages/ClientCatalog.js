@@ -165,9 +165,21 @@ export default function ClientCatalog() {
 
   const handleCopyPix = async () => {
     if (paymentData?.pix_copy_paste) {
-      await navigator.clipboard.writeText(paymentData.pix_copy_paste);
-      setCopied(true);
-      toast.success("Código PIX copiado!");
+      try {
+        await navigator.clipboard.writeText(paymentData.pix_copy_paste);
+        setCopied(true);
+        toast.success("Código PIX copiado!");
+      } catch (err) {
+        // Fallback for browsers without clipboard permission
+        const textArea = document.createElement("textarea");
+        textArea.value = paymentData.pix_copy_paste;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+        setCopied(true);
+        toast.success("Código PIX copiado!");
+      }
       setTimeout(() => setCopied(false), 3000);
     }
   };
