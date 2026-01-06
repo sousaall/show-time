@@ -3,7 +3,8 @@
 ## Visão Geral
 **Nome:** Show Time  
 **Tipo:** Aplicativo de Cardápio Musical para Apresentações ao Vivo  
-**Data de Criação:** Janeiro 2026
+**Data de Criação:** Janeiro 2026  
+**Última Atualização:** Janeiro 2026
 
 ## Problema Original
 Aplicativo web completo para músicos gerenciarem apresentações ao vivo, permitindo que o público faça pedidos de músicas com sistema de gorjetas via PIX (Mercado Pago).
@@ -13,10 +14,12 @@ Aplicativo web completo para músicos gerenciarem apresentações ao vivo, permi
 ### 1. Músico (Admin)
 - **Necessidades:** Controlar apresentação, gerenciar repertório, visualizar fila de pedidos
 - **Fluxo:** Login → Dashboard → Iniciar Show → Gerenciar Pedidos
+- **Autenticação:** Login fixo (admin/showtime2024)
 
 ### 2. Cliente (Público)
 - **Necessidades:** Navegar catálogo, fazer pedidos de músicas, enviar gorjetas
-- **Fluxo:** Acessar App → Buscar Música → Fazer Pedido → Pagar PIX (opcional)
+- **Fluxo:** Login Google → Buscar Música → Fazer Pedido → Pagar PIX (opcional)
+- **Autenticação:** Google OAuth (via Emergent Auth)
 
 ## Requisitos Core
 
@@ -28,8 +31,10 @@ Aplicativo web completo para músicos gerenciarem apresentações ao vivo, permi
 - [x] 4 categorias: Todas, Nacionais, Internacionais, Melhores Versões
 - [x] Fila de pedidos com prioridade (PIX+msg > PIX > sem PIX)
 - [x] Aceitar/Recusar pedidos
+- [x] Ver nome do cliente em cada pedido
 
 ### Perfil Cliente
+- [x] **Login com Google OAuth**
 - [x] Catálogo de músicas responsivo
 - [x] Busca por título/artista
 - [x] Filtro por categoria
@@ -37,21 +42,34 @@ Aplicativo web completo para músicos gerenciarem apresentações ao vivo, permi
 - [x] Sistema de gorjetas via PIX
 - [x] QR Code PIX + Copia e Cola
 - [x] Mensagens para gorjetas >= R$10
+- [x] **Perfil do usuário no menu**
+
+### Mobile
+- [x] Design responsivo otimizado para celular
+- [x] Touch-friendly (mínimo 44px para botões)
+- [x] Safe area insets para notch
+- [x] Scroll suave
+- [x] Input sem zoom no iOS
 
 ### Integração
 - [x] Mercado Pago PIX
 - [x] QR Code gerado automaticamente
-- [x] Simulação de pagamento para testes
+- [x] Google OAuth (Emergent Auth)
+- [x] MongoDB (pronto para Atlas)
 
 ## Arquitetura
 
 ### Backend (FastAPI)
-- **Endpoints:**
-  - `/api/auth/login` - Autenticação
+- **Endpoints Auth:**
+  - `/api/auth/login` - Login músico (JWT)
+  - `/api/auth/client/session` - Processa Google OAuth
+  - `/api/auth/client/logout` - Logout cliente
+  - `/api/auth/me` - Verifica autenticação
+- **Endpoints App:**
   - `/api/songs` - CRUD músicas
   - `/api/presentation/*` - Controle de apresentação
   - `/api/requests` - Gerenciamento de pedidos
-  - `/api/client/cycle/{id}` - Info do ciclo do cliente
+  - `/api/client/cycle` - Info do ciclo do cliente
   - `/api/payment/*` - Integração PIX
 
 ### Frontend (React)
@@ -62,22 +80,32 @@ Aplicativo web completo para músicos gerenciarem apresentações ao vivo, permi
   - `/repertoire` - Gerenciamento de Repertório
 
 ### Banco de Dados (MongoDB)
-- Collections: songs, presentations, requests, client_cycles
+- Collections: users, user_sessions, songs, presentations, requests, client_cycles
 
 ## O que foi Implementado
 
 ### v1.0 - Janeiro 2026
-- Sistema completo de autenticação
+- Sistema completo de autenticação (JWT + Google OAuth)
 - Dashboard do músico com controles de apresentação
 - Timer em tempo real com contagem de pausas
 - Gerenciamento completo de repertório
 - Sistema de pedidos com prioridade
 - Integração Mercado Pago PIX
 - Design escuro premium "Stage Mode"
-- Catálogo responsivo para clientes
-- Sistema de gorjetas com QR Code
-- Mensagens para gorjetas >= R$10
-- Timer cíclico de 20 minutos
+
+### v1.1 - Janeiro 2026
+- **Login Google para clientes**
+- **Design mobile-first otimizado**
+- **Menu de perfil do usuário**
+- **Guia de publicação MongoDB Atlas**
+
+## Guia de Publicação
+
+Ver arquivo `/app/GUIA_PUBLICACAO.md` para instruções completas de:
+- Configuração MongoDB Atlas
+- Variáveis de ambiente
+- Webhook Mercado Pago
+- Deploy (Vercel, Railway, etc.)
 
 ## Backlog
 
@@ -85,7 +113,6 @@ Aplicativo web completo para músicos gerenciarem apresentações ao vivo, permi
 - Nenhum item pendente
 
 ### P1 (Alta Prioridade)
-- Webhook real do Mercado Pago para produção
 - Notificações push para novos pedidos
 - Histórico de apresentações
 
@@ -98,6 +125,7 @@ Aplicativo web completo para músicos gerenciarem apresentações ao vivo, permi
 - **Músico:** admin / showtime2024
 - **Mercado Pago:** Configurado via variáveis de ambiente
 - **PIX Key:** kmlsousal@gmail.com
+- **Google OAuth:** Via Emergent Auth (automático)
 
 ## Links
 - Instagram: https://instagram.com/sousasinger
